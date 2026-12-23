@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CRUD Cookie &amp; Storage</title>
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 id="site">…</h1>
+      <button id="refresh" type="button">Aggiorna</button>
+      <button id="detach" type="button" title="Il popup si chiude quando perde il focus; la scheda resta aperta">Apri in scheda</button>
+    </header>
+
+    <p id="message" role="status" hidden></p>
+
+    <main id="list-view" hidden>
+      <nav aria-label="Tipo di dati">
+        <button type="button" data-area="cookies">Cookie <span></span></button>
+        <button type="button" data-area="localStorage">Local storage <span></span></button>
+        <button type="button" data-area="sessionStorage">Session storage <span></span></button>
+      </nav>
+      <div class="toolbar">
+        <input id="filter" type="search" placeholder="Filtra per nome o valore" aria-label="Filtra per nome o valore">
+        <button id="create" type="button" class="primary">Nuovo</button>
+        <button id="remove-all" type="button" class="danger">Elimina tutti</button>
+      </div>
+      <ul id="items"></ul>
+      <p id="empty" hidden></p>
+    </main>
+
+    <form id="editor" hidden novalidate>
+      <h2 id="editor-title"></h2>
+
+      <label>Nome <textarea id="name" rows="1" spellcheck="false"></textarea></label>
+      <label class="grow">Valore <textarea id="value" spellcheck="false"></textarea></label>
+
+      <fieldset id="cookie-fields">
+        <legend>Attributi del cookie</legend>
+        <label>Dominio <input id="domain" type="text" spellcheck="false"></label>
+        <label>Path <input id="path" type="text" spellcheck="false"></label>
+        <label>Scadenza <input id="expires" type="datetime-local" step="1"></label>
+        <label>SameSite
+          <select id="same-site">
+            <option value="unspecified">Non specificato</option>
+            <option value="lax">Lax</option>
+            <option value="strict">Strict</option>
+            <option value="no_restriction">None</option>
+          </select>
+        </label>
+        <div class="checks">
+          <label><input id="session" type="checkbox"> Sessione</label>
+          <label><input id="host-only" type="checkbox"> Solo questo host</label>
+          <label><input id="secure" type="checkbox"> Secure</label>
+          <label><input id="http-only" type="checkbox"> HttpOnly</label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="remove" type="button" class="danger">Elimina</button>
+        <button id="cancel" type="button">Annulla</button>
+        <button type="submit" class="primary">Salva</button>
+      </div>
+    </form>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <p id="confirm-text"></p>
+        <div class="actions">
+          <button value="cancel" autofocus>Annulla</button>
+          <button value="ok" class="danger">Elimina</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

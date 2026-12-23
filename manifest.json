@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "CRUD Cookie & Storage",
+  "description": "Crea, leggi, modifica ed elimina cookie, localStorage e sessionStorage della scheda attiva.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "119",
+  "permissions": ["cookies", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "CRUD Cookie & Storage",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
