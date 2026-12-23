@@ -58,7 +58,8 @@ h1 { flex: 1; margin: 0; overflow: hidden; font-size: 14px; text-overflow: ellip
 h2 { margin: 0; font-size: 14px; }
 
 #message { margin: 0 14px 10px; padding: 7px 10px; border-radius: 6px; background: var(--surface); overflow-wrap: anywhere; }
-#message.error { color: var(--danger); }
+#message { max-height: 160px; overflow-y: auto; white-space: pre-line; }
+#message.error, #import-summary.error { color: var(--danger); }
 
 main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
@@ -90,11 +91,13 @@ nav span { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-
 fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
 legend { padding: 0 4px; color: var(--muted); font-size: 12px; }
 .checks { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px 18px; }
-.checks label { display: flex; align-items: center; gap: 6px; }
-.checks input { margin: 0; }
+.checks label, .check { display: flex; align-items: center; gap: 6px; }
+.checks input, .check input { margin: 0; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 #remove { margin-right: auto; }
 
 dialog { width: min(420px, 90vw); padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
+#import-form { display: flex; flex-direction: column; gap: 12px; }
+#import-form p { margin: 0; white-space: pre-line; }
 dialog p { margin: 0 0 16px; overflow-wrap: anywhere; }

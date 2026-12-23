@@ -1,6 +1,6 @@
 # CRUD Cookie & Storage
 
-Estensione Chrome (Manifest V3) per creare, leggere, modificare ed eliminare cookie, `localStorage` e `sessionStorage` della scheda attiva. Non ha dipendenze e non richiede una build.
+Estensione Chrome (Manifest V3) per creare, leggere, modificare ed eliminare cookie, `localStorage` e `sessionStorage` della scheda attiva. L'estensione non ha dipendenze e non richiede una build.
 
 ## Installazione
 
@@ -15,6 +15,16 @@ Estensione Chrome (Manifest V3) per creare, leggere, modificare ed eliminare coo
 - La creazione e la rinomina non sovrascrivono una voce esistente.
 - Con un filtro attivo, **Elimina filtrati** elimina solo le voci visibili.
 - Le pagine non `http`/`https` (per esempio `chrome://`) non sono supportate.
+
+## Esportazione e importazione
+
+> **Attenzione:** il file esportato contiene i valori in chiaro, inclusi i cookie di sessione. Chi ha il file può accedere ai tuoi account.
+
+- **Esporta** salva cookie, `localStorage` e `sessionStorage` del sito in un solo file JSON. Il filtro non ha effetto.
+- **Importa** ignora le voci già presenti. Con **Sovrascrivi le voci esistenti**, le sostituisce.
+- L'importazione non elimina le voci assenti dal file.
+- Un file non valido è rifiutato per intero. Un cookie rifiutato (scaduto o di un altro dominio) non ferma gli altri.
+- Dal popup, **Importa** apre una scheda, perché il selettore di file può chiudere il popup.
 
 ## Permessi
 

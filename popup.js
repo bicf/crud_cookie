@@ -1,11 +1,14 @@
+import { AREAS, parseBackup, serializeBackup } from './lib/backup.js';
 import { createCookieStore } from './lib/cookies.js';
 import { createWebStorage } from './lib/web-storage.js';
 
 const $ = (id) => document.getElementById(id);
-const AREAS = ['cookies', 'localStorage', 'sessionStorage'];
+const AREA_LABELS = { cookies: 'cookie', localStorage: 'local storage', sessionStorage: 'session storage' };
 const PREVIEW_LENGTH = 300;
+const MAX_SHOWN_FAILURES = 5;
 
-const requestedTabId = Number(new URLSearchParams(location.search).get('tabId')) || null;
+const query = new URLSearchParams(location.search);
+const requestedTabId = Number(query.get('tabId')) || null;
 
 const state = {
   tab: null,
@@ -52,13 +55,19 @@ async function loadItems() {
   );
 }
 
+function setConnected(connected) {
+  for (const id of ['export', 'import', 'detach']) $(id).disabled = !connected;
+}
+
 async function refresh() {
   try {
     await connect();
     await loadItems();
     $('site').textContent = new URL(state.tab.url).origin;
+    setConnected(true);
     showList();
   } catch (error) {
+    setConnected(false);
     $('site').textContent = 'CRUD Cookie & Storage';
     $('list-view').hidden = true;
     $('editor').hidden = true;
@@ -69,9 +78,9 @@ async function refresh() {
 /* ---------- Elenco ---------- */
 
 function visibleItems() {
-  const query = $('filter').value.toLowerCase();
+  const text = $('filter').value.toLowerCase();
   return state.items[state.area].filter(
-    ({ name, value }) => name.toLowerCase().includes(query) || value.toLowerCase().includes(query),
+    ({ name, value }) => name.toLowerCase().includes(text) || value.toLowerCase().includes(text),
   );
 }
 
@@ -280,6 +289,102 @@ async function submitEditor(event) {
   }
 }
 
+/* ---------- Esportazione e importazione ---------- */
+
+async function exportBackup() {
+  await loadItems();
+  showList();
+  const failed = AREAS.filter((area) => state.errors[area]);
+  if (failed.length) {
+    // Un file parziale sembrerebbe completo: meglio nessun file.
+    showMessage(`Esportazione annullata. Lettura non riuscita: ${state.errors[failed[0]]}`, true);
+    return;
+  }
+  const { origin, hostname } = new URL(state.tab.url);
+  const blob = new Blob([serializeBackup(origin, state.items)], { type: 'application/json' });
+  const link = element('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `storage_${hostname}_${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  showMessage('File esportato. Contiene i valori in chiaro, inclusi i cookie di sessione: non condividerlo.');
+}
+
+let pendingImport = null;
+
+function showImportSummary(text, isError = false) {
+  $('import-summary').textContent = text;
+  $('import-summary').classList.toggle('error', isError);
+}
+
+function openImportDialog() {
+  pendingImport = null;
+  $('import-form').reset();
+  $('import-submit').disabled = true;
+  showImportSummary('Scegli un file esportato da questa estensione.');
+  $('import-dialog').showModal();
+}
+
+async function readImportFile() {
+  pendingImport = null;
+  $('import-submit').disabled = true;
+  const [file] = $('import-file').files;
+  if (!file) {
+    showImportSummary('Scegli un file esportato da questa estensione.');
+    return;
+  }
+  try {
+    const backup = parseBackup(await file.text());
+    await loadItems();
+    const total = AREAS.reduce((sum, area) => sum + backup.items[area].length, 0);
+    const existing = AREAS.reduce((sum, area) => {
+      const { id } = state.stores[area];
+      const present = new Set(state.items[area].map(id));
+      return sum + backup.items[area].filter((item) => present.has(id(item))).length;
+    }, 0);
+    const { origin } = new URL(state.tab.url);
+    const lines = [
+      AREAS.map((area) => `${backup.items[area].length} ${AREA_LABELS[area]}`).join(', ') + '.',
+      `Già presenti: ${existing}.`,
+    ];
+    if (backup.origin !== origin) {
+      lines.push(`Attenzione: il file proviene da ${backup.origin}. Il sito attuale è ${origin}.`);
+    }
+    showImportSummary(lines.join('\n'));
+    pendingImport = backup;
+    $('import-submit').disabled = total === 0;
+  } catch (error) {
+    showImportSummary(error.message, true);
+  }
+}
+
+async function importBackup() {
+  const backup = pendingImport;
+  const overwrite = $('import-overwrite').checked;
+  const total = { saved: 0, skipped: 0, failures: [] };
+  for (const area of AREAS) {
+    const items = backup.items[area];
+    if (!items.length) continue;
+    try {
+      const { saved, skipped, failures } = await state.stores[area].importItems(items, overwrite);
+      total.saved += saved;
+      total.skipped += skipped;
+      total.failures.push(...failures.map(({ name, reason }) => `${AREA_LABELS[area]} "${name}": ${reason}`));
+    } catch (error) {
+      total.failures.push(`${AREA_LABELS[area]}: ${error.message}`);
+    }
+  }
+  await loadItems();
+  showList();
+
+  const lines = [`Importate: ${total.saved}. Ignorate perché già presenti: ${total.skipped}. Errori: ${total.failures.length}.`];
+  lines.push(...total.failures.slice(0, MAX_SHOWN_FAILURES));
+  if (total.failures.length > MAX_SHOWN_FAILURES) {
+    lines.push(`Altri errori: ${total.failures.length - MAX_SHOWN_FAILURES}.`);
+  }
+  showMessage(lines.join('\n'), total.failures.length > 0);
+}
+
 /* ---------- Eventi ---------- */
 
 for (const button of document.querySelectorAll('nav button')) {
@@ -303,14 +408,26 @@ $('remove').addEventListener('click', () =>
 $('session').addEventListener('change', () => {
   $('expires').disabled = $('session').checked;
 });
-$('detach').addEventListener('click', async () => {
+async function openInTab(suffix = '') {
   const { id, index } = state.tab;
-  await chrome.tabs.create({ url: `popup.html?tabId=${id}`, index: index + 1 });
+  await chrome.tabs.create({ url: `popup.html?tabId=${id}${suffix}`, index: index + 1 });
   window.close();
+}
+
+$('detach').addEventListener('click', () => openInTab());
+$('export').addEventListener('click', exportBackup);
+$('import').addEventListener('click', () => {
+  // Il selettore di file toglie il focus al popup e Chrome può chiuderlo: l'importazione usa la scheda.
+  if (requestedTabId) openImportDialog();
+  else openInTab('&import=1');
 });
+$('import-file').addEventListener('change', readImportFile);
+$('import-cancel').addEventListener('click', () => $('import-dialog').close());
+$('import-form').addEventListener('submit', importBackup);
 
 if (requestedTabId) {
   document.body.classList.add('detached');
   $('detach').hidden = true;
 }
-refresh();
+await refresh();
+if (query.has('import') && !$('import').disabled) openImportDialog();

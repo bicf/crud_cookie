@@ -11,6 +11,8 @@
     <header>
       <h1 id="site">…</h1>
       <button id="refresh" type="button">Aggiorna</button>
+      <button id="export" type="button" title="Salva cookie, local storage e session storage in un file JSON">Esporta</button>
+      <button id="import" type="button">Importa</button>
       <button id="detach" type="button" title="Il popup si chiude quando perde il focus; la scheda resta aperta">Apri in scheda</button>
     </header>
 
@@ -64,6 +66,19 @@
         <button type="submit" class="primary">Salva</button>
       </div>
     </form>
+
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <form id="import-form" method="dialog">
+        <h2 id="import-title">Importa da JSON</h2>
+        <input id="import-file" type="file" accept=".json,application/json" aria-label="File da importare">
+        <p id="import-summary" role="status">Scegli un file esportato da questa estensione.</p>
+        <label class="check"><input id="import-overwrite" type="checkbox"> Sovrascrivi le voci esistenti</label>
+        <div class="actions">
+          <button id="import-cancel" type="button">Annulla</button>
+          <button id="import-submit" type="submit" class="primary" disabled>Importa</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="confirm">
       <form method="dialog">
