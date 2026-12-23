@@ -26,6 +26,15 @@ Estensione Chrome (Manifest V3) per creare, leggere, modificare ed eliminare coo
 - Un file non valido è rifiutato per intero. Un cookie rifiutato (scaduto o di un altro dominio) non ferma gli altri.
 - Dal popup, **Importa** apre una scheda, perché il selettore di file può chiudere il popup.
 
+## Test
+
+Richiede Node.js. I test usano il Chromium di Playwright, che `npm test` scarica se manca. Lo script `pretest` richiede Linux o macOS.
+
+```
+npm install
+npm test
+```
+
 ## Permessi
 
 - `cookies` e accesso a tutti i siti `http`/`https`: servono per leggere e scrivere i cookie.

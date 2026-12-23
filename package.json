@@ -1,0 +1,13 @@
+{
+  "name": "crud-cookie-storage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium --no-shell",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
